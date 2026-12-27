@@ -676,8 +676,8 @@
     </div>
 
     <div class="workspace">
-        <div class="history-section">
-            <h2 id="weekViewTitle">Week to Date Summary</h2>
+        <details class="history-section" id="weekSection" open>
+            <summary style="cursor:pointer;"><h2 id="weekViewTitle" style="display:inline;">Week to Date Summary</h2></summary>
             
             <div class="week-nav">
                 <button id="prevWeekBtn" type="button">← Previous Week</button>
@@ -693,18 +693,17 @@
                             <th title="Run Time (minutes)">Run</th>
                             <th title="Bike Time (minutes)">Bike</th>
                             <th title="Strength Time (minutes)">Str</th>
-                            <th title="Morning workout (yes/no)">Morning</th>
                         </tr>
                     </thead>
                     <tbody id="weekTableBody">
-                        <tr><td colspan="5" style="text-align:center;">Loading cloud summary...</td></tr>
+                        <tr><td colspan="4" style="text-align:center;">Loading cloud summary...</td></tr>
                     </tbody>
                 </table>
             </div>
             <div style="margin-top: 12px; font-size: 12px; color: var(--text-muted);">
                 💡 Click any value in the table to edit it
             </div>
-        </div>
+        </details>
     </div>
 
     <!-- Run Tracker Log Section -->
@@ -820,7 +819,7 @@
         })
         .catch(error => {
             console.error('Error fetching data:', error);
-            document.getElementById('weekTableBody').innerHTML = '<tr><td colspan="5" style="text-align:center; color:#ff4757;">Failed to download metrics from cloud.</td></tr>';
+            document.getElementById('weekTableBody').innerHTML = '<tr><td colspan="4" style="text-align:center; color:#ff4757;">Failed to download metrics from cloud.</td></tr>';
         });
     }
 
@@ -1232,27 +1231,25 @@
         return days;
     }
 
-    function saveEditedCell(cell, rowKey, dayIndex, forcedValue) {
-        if (!currentEditCell && forcedValue === undefined) return;
+    function saveEditedCell(cell, rowKey, dayIndex) {
+        if (!currentEditCell) return;
 
-        const newValue = forcedValue !== undefined
-            ? forcedValue
-            : (parseInt(cell.querySelector('input').value) || 0);
+        const input = cell.querySelector('input');
+        const newValue = parseInt(input.value) || 0;
 
         const weekDays = getWeekDays(viewDate.toISOString().split('T')[0]);
         const dateToUpdate = weekDays[dayIndex];
 
         let entry = fitnessData.find(e => e.date === dateToUpdate);
         if (!entry) {
-            entry = { date: dateToUpdate, runTime: 0, bikeTime: 0, strengthTime: 0, crunches: 0, pullups: 0, deficit: 0, morning: 0 };
+            entry = { date: dateToUpdate, runTime: 0, bikeTime: 0, strengthTime: 0, crunches: 0, pullups: 0, deficit: 0 };
             fitnessData.push(entry);
         }
 
         const keyMap = {
             'runTime': 'runTime',
             'bikeTime': 'bikeTime',
-            'strengthTime': 'strengthTime',
-            'morning': 'morning'
+            'strengthTime': 'strengthTime'
         };
 
         if (keyMap[rowKey]) {
@@ -1292,8 +1289,7 @@
         const rowStructure = {
             runTime: { label: 'Run Time (m)', days: [0,0,0,0,0,0,0] },
             bikeTime: { label: 'Bike Time (m)', days: [0,0,0,0,0,0,0] },
-            strengthTime: { label: 'Strength (m)', days: [0,0,0,0,0,0,0] },
-            morning: { label: 'Morning', days: [0,0,0,0,0,0,0] }
+            strengthTime: { label: 'Strength (m)', days: [0,0,0,0,0,0,0] }
         };
 
         const today = new Date().toISOString().split('T')[0];
@@ -1312,9 +1308,6 @@
                 rowStructure.runTime.days[dayIndex] += entry.runTime || 0;
                 rowStructure.bikeTime.days[dayIndex] += entry.bikeTime || 0;
                 rowStructure.strengthTime.days[dayIndex] += entry.strengthTime || 0;
-                if (entry.morning === true || entry.morning === 1 || String(entry.morning).toLowerCase() === 'yes' || entry.morning === '1' || String(entry.morning).toLowerCase() === 'true') {
-                    rowStructure.morning.days[dayIndex] = 1;
-                }
 
                 weekly.run += entry.runTime || 0;
                 weekly.bike += entry.bikeTime || 0;
@@ -1334,7 +1327,7 @@
 
             metricKeys.forEach((key) => {
                 const val = rowStructure[key].days[dayIndex];
-                const displayVal = key === 'morning' ? (val ? 'Yes' : 'No') : (val === 0 ? '-' : val.toLocaleString());
+                const displayVal = val === 0 ? '-' : val.toLocaleString();
                 const cssClass = val > 0 ? 'has-value' : '';
                 cellsHTML += `<td class="editable ${cssClass}" data-row="${key}" data-day="${dayIndex}">${displayVal}</td>`;
             });
@@ -1347,7 +1340,7 @@
         let totalHTML = `<td class="row-label total-cell">Total</td>`;
         metricKeys.forEach((key) => {
             const sum = rowStructure[key].days.reduce((a, b) => a + b, 0);
-            const displaySum = sum === 0 ? '-' : (key === 'morning' ? `${sum}/7` : sum.toLocaleString());
+            const displaySum = sum === 0 ? '-' : sum.toLocaleString();
             totalHTML += `<td class="total-cell">${displaySum}</td>`;
         });
         totalTr.innerHTML = totalHTML;
@@ -1355,10 +1348,6 @@
 
         document.querySelectorAll('td.editable').forEach(cell => {
             cell.addEventListener('click', function() {
-                if (this.dataset.row === 'morning') {
-                    saveEditedCell(this, 'morning', parseInt(this.dataset.day), this.textContent === 'Yes' ? 0 : 1);
-                    return;
-                }
                 if (currentEditCell && currentEditCell !== this) {
                     currentEditCell.classList.remove('editing');
                 }
