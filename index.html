@@ -693,13 +693,11 @@
                             <th title="Run Time (minutes)">Run</th>
                             <th title="Bike Time (minutes)">Bike</th>
                             <th title="Strength Time (minutes)">Str</th>
-                            <th title="Crunches">Cru</th>
-                            <th title="Pull Ups">Pull</th>
-                            <th title="Calorie Deficit">Def</th>
+                            <th title="Morning workout (yes/no)">Morning</th>
                         </tr>
                     </thead>
                     <tbody id="weekTableBody">
-                        <tr><td colspan="7" style="text-align:center;">Loading cloud summary...</td></tr>
+                        <tr><td colspan="5" style="text-align:center;">Loading cloud summary...</td></tr>
                     </tbody>
                 </table>
             </div>
@@ -822,7 +820,7 @@
         })
         .catch(error => {
             console.error('Error fetching data:', error);
-            document.getElementById('weekTableBody').innerHTML = '<tr><td colspan="7" style="text-align:center; color:#ff4757;">Failed to download metrics from cloud.</td></tr>';
+            document.getElementById('weekTableBody').innerHTML = '<tr><td colspan="5" style="text-align:center; color:#ff4757;">Failed to download metrics from cloud.</td></tr>';
         });
     }
 
@@ -1222,30 +1220,31 @@
         const target = new Date(dateString + 'T00:00:00');
         const dayOfWeek = target.getDay(); 
         
-        const monday = new Date(target);
-        monday.setDate(target.getDate() - (dayOfWeek === 0 ? 6 : dayOfWeek - 1));
+        const sunday = new Date(target);
+        sunday.setDate(target.getDate() - dayOfWeek);
         
         const days = [];
         for(let i = 0; i < 7; i++) {
-            const current = new Date(monday);
-            current.setDate(monday.getDate() + i);
+            const current = new Date(sunday);
+            current.setDate(sunday.getDate() + i);
             days.push(current.toISOString().split('T')[0]);
         }
         return days;
     }
 
-    function saveEditedCell(cell, rowKey, dayIndex) {
-        if (!currentEditCell) return;
+    function saveEditedCell(cell, rowKey, dayIndex, forcedValue) {
+        if (!currentEditCell && forcedValue === undefined) return;
 
-        const input = cell.querySelector('input');
-        const newValue = parseInt(input.value) || 0;
+        const newValue = forcedValue !== undefined
+            ? forcedValue
+            : (parseInt(cell.querySelector('input').value) || 0);
 
         const weekDays = getWeekDays(viewDate.toISOString().split('T')[0]);
         const dateToUpdate = weekDays[dayIndex];
 
         let entry = fitnessData.find(e => e.date === dateToUpdate);
         if (!entry) {
-            entry = { date: dateToUpdate, runTime: 0, bikeTime: 0, strengthTime: 0, crunches: 0, pullups: 0, deficit: 0 };
+            entry = { date: dateToUpdate, runTime: 0, bikeTime: 0, strengthTime: 0, crunches: 0, pullups: 0, deficit: 0, morning: 0 };
             fitnessData.push(entry);
         }
 
@@ -1253,9 +1252,7 @@
             'runTime': 'runTime',
             'bikeTime': 'bikeTime',
             'strengthTime': 'strengthTime',
-            'crunches': 'crunches',
-            'pullups': 'pullups',
-            'deficit': 'deficit'
+            'morning': 'morning'
         };
 
         if (keyMap[rowKey]) {
@@ -1296,9 +1293,7 @@
             runTime: { label: 'Run Time (m)', days: [0,0,0,0,0,0,0] },
             bikeTime: { label: 'Bike Time (m)', days: [0,0,0,0,0,0,0] },
             strengthTime: { label: 'Strength (m)', days: [0,0,0,0,0,0,0] },
-            crunches: { label: 'Crunches', days: [0,0,0,0,0,0,0] },
-            pullups: { label: 'Pull Ups', days: [0,0,0,0,0,0,0] },
-            deficit: { label: 'Calorie Deficit', days: [0,0,0,0,0,0,0] }
+            morning: { label: 'Morning', days: [0,0,0,0,0,0,0] }
         };
 
         const today = new Date().toISOString().split('T')[0];
@@ -1317,9 +1312,9 @@
                 rowStructure.runTime.days[dayIndex] += entry.runTime || 0;
                 rowStructure.bikeTime.days[dayIndex] += entry.bikeTime || 0;
                 rowStructure.strengthTime.days[dayIndex] += entry.strengthTime || 0;
-                rowStructure.crunches.days[dayIndex] += entry.crunches || 0;
-                rowStructure.pullups.days[dayIndex] += entry.pullups || 0;
-                rowStructure.deficit.days[dayIndex] += entry.deficit || 0;
+                if (entry.morning === true || entry.morning === 1 || String(entry.morning).toLowerCase() === 'yes' || entry.morning === '1' || String(entry.morning).toLowerCase() === 'true') {
+                    rowStructure.morning.days[dayIndex] = 1;
+                }
 
                 weekly.run += entry.runTime || 0;
                 weekly.bike += entry.bikeTime || 0;
@@ -1330,7 +1325,7 @@
         });
 
         const metricKeys = Object.keys(rowStructure);
-        const dayLabels = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+        const dayLabels = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 
         weekDays.forEach((date, dayIndex) => {
             const tr = document.createElement('tr');
@@ -1339,7 +1334,7 @@
 
             metricKeys.forEach((key) => {
                 const val = rowStructure[key].days[dayIndex];
-                const displayVal = val === 0 ? '-' : val.toLocaleString();
+                const displayVal = key === 'morning' ? (val ? 'Yes' : 'No') : (val === 0 ? '-' : val.toLocaleString());
                 const cssClass = val > 0 ? 'has-value' : '';
                 cellsHTML += `<td class="editable ${cssClass}" data-row="${key}" data-day="${dayIndex}">${displayVal}</td>`;
             });
@@ -1352,7 +1347,7 @@
         let totalHTML = `<td class="row-label total-cell">Total</td>`;
         metricKeys.forEach((key) => {
             const sum = rowStructure[key].days.reduce((a, b) => a + b, 0);
-            const displaySum = sum === 0 ? '-' : sum.toLocaleString();
+            const displaySum = sum === 0 ? '-' : (key === 'morning' ? `${sum}/7` : sum.toLocaleString());
             totalHTML += `<td class="total-cell">${displaySum}</td>`;
         });
         totalTr.innerHTML = totalHTML;
@@ -1360,6 +1355,10 @@
 
         document.querySelectorAll('td.editable').forEach(cell => {
             cell.addEventListener('click', function() {
+                if (this.dataset.row === 'morning') {
+                    saveEditedCell(this, 'morning', parseInt(this.dataset.day), this.textContent === 'Yes' ? 0 : 1);
+                    return;
+                }
                 if (currentEditCell && currentEditCell !== this) {
                     currentEditCell.classList.remove('editing');
                 }
