@@ -6,16 +6,16 @@
     <title>Fitness Tracker Dashboard</title>
     <style>
         :root {
-            --bg-primary: #121214;
-            --bg-secondary: #1a1a1e;
-            --bg-surface: #26262b;
-            --text-main: #f3f4f6;
-            --text-muted: #9ca3af;
-            --accent-run: #ff4757;
-            --accent-bike: #1e90ff;
-            --accent-strength: #2ed573;
-            --accent-misc: #ffa502;
-            --border-color: #374151;
+            --bg-primary: #0c0b14;
+            --bg-secondary: #151322;
+            --bg-surface: #201c33;
+            --text-main: #e6e2f0;
+            --text-muted: #8f88a8;
+            --accent-run: #d6403f;
+            --accent-bike: #4fd8e0;
+            --accent-strength: #5fbf6a;
+            --accent-misc: #e8a93a;
+            --border-color: #342e4d;
         }
 
         * {
@@ -109,7 +109,7 @@
         
         .progress-percentage {
             font-weight: 600;
-            color: #6366f1;
+            color: #4fd8e0;
         }
 
         .workspace {
@@ -210,14 +210,14 @@
 
         .run-summary-state.error {
             border-color: var(--accent-run);
-            color: #ff9aa2;
+            color: #f08c8a;
         }
 
         .run-tracker-pagination button {
             width: auto;
             margin-top: 0;
             padding: 8px 14px;
-            background-color: #4f46e5;
+            background-color: #7a3fb5;
             color: white;
             border: none;
             border-radius: 6px;
@@ -284,13 +284,13 @@
 
         input:focus, textarea:focus, select:focus {
             outline: none;
-            border-color: #6366f1;
+            border-color: #4fd8e0;
         }
 
         form button {
             width: 100%;
             max-width: 100%;
-            background-color: #4f46e5;
+            background-color: #7a3fb5;
             color: white;
             border: none;
             padding: 12px;
@@ -303,7 +303,7 @@
         }
 
         form button:hover {
-            background-color: #4338ca;
+            background-color: #5f2d92;
         }
 
         form button:disabled {
@@ -370,7 +370,7 @@
         }
 
         .bike-bank-add-btn:hover {
-            background-color: #1a7cdb;
+            background-color: #2fa9b3;
         }
 
         .bike-bank-empty-btn {
@@ -388,7 +388,7 @@
         }
 
         .bike-bank-empty-btn:hover {
-            background-color: #1a7cdb;
+            background-color: #2fa9b3;
         }
 
         .bike-bank-empty-btn:disabled {
@@ -407,7 +407,7 @@
         }
 
         .week-nav button {
-            background-color: #4f46e5;
+            background-color: #7a3fb5;
             color: white;
             border: none;
             padding: 8px 16px;
@@ -420,7 +420,7 @@
         }
 
         .week-nav button:hover {
-            background-color: #4338ca;
+            background-color: #5f2d92;
         }
 
         .week-nav-title {
@@ -467,7 +467,7 @@
 
         th.total-header {
             background-color: var(--bg-surface);
-            color: #6366f1;
+            color: #4fd8e0;
             font-weight: 700;
         }
 
@@ -479,7 +479,7 @@
 
         td.total-cell {
             background-color: var(--bg-surface);
-            color: #6366f1;
+            color: #4fd8e0;
             font-weight: 700;
         }
 
@@ -502,7 +502,7 @@
         }
 
         td.editable:hover {
-            background-color: #2d4a6f;
+            background-color: #2a3d55;
             border-radius: 4px;
         }
 
@@ -517,7 +517,7 @@
             padding: 4px;
             margin: 0;
             background-color: var(--bg-primary);
-            border: 2px solid #6366f1;
+            border: 2px solid #4fd8e0;
             border-radius: 4px;
             color: var(--text-main);
             font-size: 13px;
@@ -526,7 +526,7 @@
 
         td.editing input:focus {
             outline: none;
-            border-color: #818cf8;
+            border-color: #8ff0f4;
         }
 
         .status-msg {
@@ -535,8 +535,8 @@
             text-align: center;
             display: none;
         }
-        .status-success { color: #2ed573; }
-        .status-error { color: #ff4757; }
+        .status-success { color: #5fbf6a; }
+        .status-error { color: #d6403f; }
 
         .log-run-btn {
             background-color: var(--accent-run);
@@ -552,7 +552,7 @@
         }
 
         .log-run-btn:hover {
-            background-color: #e8323f;
+            background-color: #c0302f;
         }
 
         .modal-overlay {
@@ -610,8 +610,8 @@
             text-align: center;
         }
 
-        .modal-status.success { color: #2ed573; }
-        .modal-status.error { color: #ff4757; }
+        .modal-status.success { color: #5fbf6a; }
+        .modal-status.error { color: #d6403f; }
 
         @media (max-width: 768px) {
             .workspace {
@@ -843,7 +843,7 @@
         })
         .catch(error => {
             console.error('Error fetching data:', error);
-            document.getElementById('weekTableBody').innerHTML = '<tr><td colspan="4" style="text-align:center; color:#ff4757;">Failed to download metrics from cloud.</td></tr>';
+            document.getElementById('weekTableBody').innerHTML = '<tr><td colspan="4" style="text-align:center; color:#d6403f;">Failed to download metrics from cloud.</td></tr>';
         });
     }
 
@@ -1232,7 +1232,7 @@
             runTrackerData = [];
             runTrackerPage = 1;
             renderRunTrackerSummaryState('Failed to load run history summaries.', true);
-            document.getElementById('runTrackerBody').innerHTML = '<tr><td colspan="3" style="text-align:center; color:#ff4757;">Failed to download Run Tracker data from cloud.</td></tr>';
+            document.getElementById('runTrackerBody').innerHTML = '<tr><td colspan="3" style="text-align:center; color:#d6403f;">Failed to download Run Tracker data from cloud.</td></tr>';
             document.getElementById('runTrackerPageInfo').innerText = 'Page 1 of 1';
             document.getElementById('runTrackerPrevBtn').disabled = true;
             document.getElementById('runTrackerNextBtn').disabled = true;
