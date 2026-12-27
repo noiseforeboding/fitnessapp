@@ -692,27 +692,23 @@
         <div class="stat-card run">
             <div class="stat-label">Running</div>
             <div class="stat-value" id="stat-run">...</div>
-            <div class="stat-progress" id="progress-run"></div>
         </div>
         <div class="stat-card bike">
             <div class="stat-label">Cycling</div>
             <div class="stat-value" id="stat-bike">...</div>
-            <div class="stat-progress" id="progress-bike"></div>
         </div>
         <div class="stat-card strength">
             <div class="stat-label">Strength</div>
             <div class="stat-value" id="stat-strength">...</div>
-            <div class="stat-progress" id="progress-strength"></div>
         </div>
         <div class="stat-card misc">
             <div class="stat-label">Maintenance</div>
             <div class="maintenance-checks">
-                <label><input type="checkbox" data-field="coreWorkout"> Core Workout</label>
+                <label><input type="checkbox" data-field="coreWorkout"> Core</label>
                 <label><input type="checkbox" data-field="calories"> Calories</label>
                 <label><input type="checkbox" data-field="protein"> Protein</label>
                 <label><input type="checkbox" data-field="fibre"> Fibre</label>
             </div>
-            <div class="stat-progress" id="progress-reps"></div>
         </div>
         </div>
     </details>
@@ -822,13 +818,6 @@
     let currentEditCell = null;
     let runTrackerData = [];
     let runTrackerPage = 1;
-
-    const WEEKLY_GOALS = {
-        run: 200,
-        bike: 500,
-        strength: 300,
-        crunches: 35000
-    };
 
     document.querySelectorAll('details.collapsible-section').forEach(section => {
         const key = section.id + 'Collapsed';
@@ -1468,11 +1457,6 @@
             box.checked = isChecked(todayEntry, box.dataset.field);
         });
 
-        document.getElementById('progress-run').innerHTML = `<span class="progress-percentage">${Math.round((weekly.run / WEEKLY_GOALS.run) * 100)}%</span> of weekly goal (${weekly.run}/${WEEKLY_GOALS.run} min)`;
-        document.getElementById('progress-bike').innerHTML = `<span class="progress-percentage">${Math.round((weekly.bike / WEEKLY_GOALS.bike) * 100)}%</span> of weekly goal (${weekly.bike}/${WEEKLY_GOALS.bike} min)`;
-        document.getElementById('progress-strength').innerHTML = `<span class="progress-percentage">${Math.round((weekly.strength / WEEKLY_GOALS.strength) * 100)}%</span> of weekly goal (${weekly.strength}/${WEEKLY_GOALS.strength} min)`;
-        const coreDays = fitnessData.filter(e => weekDays.includes(e.date) && isChecked(e, 'coreWorkout')).length;
-        document.getElementById('progress-reps').innerHTML = `<span class="progress-percentage">${coreDays}/7</span> core workout days this week`;
     }
 
     fetchCloudHistory();
