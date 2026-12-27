@@ -1318,6 +1318,24 @@
         });
     }
 
+    // Local copy keyed by the user's local date, so ticks survive reloads and reset each new day.
+    function localDateKey() {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function loadMaintenance() {
+        try {
+            const saved = JSON.parse(localStorage.getItem('maintenanceChecks'));
+            if (saved && saved.date === localDateKey()) return saved.fields || {};
+        } catch (e) {}
+        return {};
+    }
+
+    function saveMaintenance(fields) {
+        localStorage.setItem('maintenanceChecks', JSON.stringify({ date: localDateKey(), fields }));
+    }
+
     function isChecked(entry, field) {
         if (!entry) return false;
         const v = String(entry[field]).toLowerCase();
@@ -1325,6 +1343,7 @@
     }
 
     document.querySelectorAll('.maintenance-checks input').forEach(box => {
+        box.checked = !!loadMaintenance()[box.dataset.field];
         box.addEventListener('change', (e) => {
             const today = new Date().toISOString().split('T')[0];
             let entry = fitnessData.find(x => x.date === today);
@@ -1333,6 +1352,9 @@
                 fitnessData.push(entry);
             }
             entry[box.dataset.field] = e.target.checked ? 1 : 0;
+            const fields = loadMaintenance();
+            fields[box.dataset.field] = e.target.checked;
+            saveMaintenance(fields);
             renderDashboard();
             fetch(CLOUD_URL, {
                 method: 'POST',
@@ -1454,7 +1476,8 @@
         document.getElementById('stat-strength').innerText = `${daily.strength} min`;
         const todayEntry = fitnessData.find(e => e.date === today);
         document.querySelectorAll('.maintenance-checks input').forEach(box => {
-            box.checked = isChecked(todayEntry, box.dataset.field);
+            const local = loadMaintenance()[box.dataset.field];
+            box.checked = local !== undefined ? local : isChecked(todayEntry, box.dataset.field);
         });
 
     }
