@@ -665,7 +665,9 @@
         </div>
     </header>
 
-    <div class="stats-grid">
+    <details class="history-section collapsible-section" id="todaySection" open style="margin-bottom: 24px;">
+        <summary style="cursor:pointer;"><h2 style="display:inline;">Today</h2></summary>
+        <div class="stats-grid" style="margin-top: 16px;">
         <div class="stat-card run">
             <div class="stat-label">Running Today</div>
             <div class="stat-value" id="stat-run">...</div>
@@ -686,10 +688,11 @@
             <div class="stat-value" id="stat-reps">...</div>
             <div class="stat-progress" id="progress-reps"></div>
         </div>
-    </div>
+        </div>
+    </details>
 
     <div class="workspace">
-        <details class="history-section" id="weekSection" open>
+        <details class="history-section collapsible-section" id="weekSection" open>
             <summary style="cursor:pointer;"><h2 id="weekViewTitle" style="display:inline;">Week to Date Summary</h2></summary>
             
             <div class="week-nav">
@@ -720,9 +723,9 @@
     </div>
 
     <!-- Run Tracker Log Section -->
-    <div class="run-tracker-section">
-        <div class="run-tracker-header">
-            <h2 style="color: var(--accent-run);">Run Tracker Logs</h2>
+    <details class="run-tracker-section collapsible-section" id="runTrackerSection" open>
+        <summary style="cursor:pointer;"><h2 style="color: var(--accent-run); display:inline;">Run Tracker Logs</h2></summary>
+        <div class="run-tracker-header" style="margin-top: 16px;">
             <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
                 <button class="log-run-btn" id="openLogRunBtn" type="button">+ Log a Run</button>
                 <div class="run-tracker-pagination">
@@ -749,7 +752,7 @@
                 </tbody>
             </table>
         </div>
-    </div>
+    </details>
 </div>
 
 <!-- Log a Run Modal -->
@@ -796,10 +799,12 @@
         crunches: 35000
     };
 
-    const weekSection = document.getElementById('weekSection');
-    if (localStorage.getItem('weekSectionCollapsed') === '1') weekSection.open = false;
-    weekSection.addEventListener('toggle', () => {
-        localStorage.setItem('weekSectionCollapsed', weekSection.open ? '0' : '1');
+    document.querySelectorAll('details.collapsible-section').forEach(section => {
+        const key = section.id + 'Collapsed';
+        if (localStorage.getItem(key) === '1') section.open = false;
+        section.addEventListener('toggle', () => {
+            localStorage.setItem(key, section.open ? '0' : '1');
+        });
     });
 
     document.getElementById('prevWeekBtn').addEventListener('click', () => {
