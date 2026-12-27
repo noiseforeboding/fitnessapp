@@ -669,23 +669,26 @@
         <summary style="cursor:pointer;"><h2 style="display:inline;">Today</h2></summary>
         <div class="stats-grid" style="margin-top: 16px;">
         <div class="stat-card run">
-            <div class="stat-label">Running Today</div>
+            <div class="stat-label">Running</div>
             <div class="stat-value" id="stat-run">...</div>
             <div class="stat-progress" id="progress-run"></div>
         </div>
         <div class="stat-card bike">
-            <div class="stat-label">Cycling Today</div>
+            <div class="stat-label">Cycling</div>
             <div class="stat-value" id="stat-bike">...</div>
             <div class="stat-progress" id="progress-bike"></div>
         </div>
         <div class="stat-card strength">
-            <div class="stat-label">Strength Today</div>
+            <div class="stat-label">Strength</div>
             <div class="stat-value" id="stat-strength">...</div>
             <div class="stat-progress" id="progress-strength"></div>
         </div>
         <div class="stat-card misc">
-            <div class="stat-label">Reps Today</div>
-            <div class="stat-value" id="stat-reps">...</div>
+            <div class="stat-label">Maintenance</div>
+            <label class="stat-value" style="display:flex; align-items:center; gap:10px; cursor:pointer; font-size:20px;">
+                <input type="checkbox" id="morningCheckbox" style="width:24px; height:24px; accent-color: var(--accent-misc);">
+                Morning routine
+            </label>
             <div class="stat-progress" id="progress-reps"></div>
         </div>
         </div>
@@ -1298,6 +1301,29 @@
         });
     }
 
+    function isMorningDone(entry) {
+        if (!entry) return false;
+        const v = String(entry.morning).toLowerCase();
+        return v === 'true' || v === '1' || v === 'yes';
+    }
+
+    document.getElementById('morningCheckbox').addEventListener('change', (e) => {
+        const today = new Date().toISOString().split('T')[0];
+        let entry = fitnessData.find(x => x.date === today);
+        if (!entry) {
+            entry = { date: today, runTime: 0, bikeTime: 0, strengthTime: 0, crunches: 0, pullups: 0, deficit: 0 };
+            fitnessData.push(entry);
+        }
+        entry.morning = e.target.checked ? 1 : 0;
+        renderDashboard();
+        fetch(CLOUD_URL, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(entry)
+        }).catch(error => console.error('Error saving morning routine:', error));
+    });
+
     function renderDashboard() {
         const tbody = document.getElementById('weekTableBody');
         tbody.innerHTML = '';
@@ -1407,14 +1433,13 @@
         document.getElementById('stat-run').innerText = `${daily.run} min`;
         document.getElementById('stat-bike').innerText = `${daily.bike} min`;
         document.getElementById('stat-strength').innerText = `${daily.strength} min`;
-        document.getElementById('stat-reps').innerText = `${(daily.crunches + daily.pullups).toLocaleString()} reps`;
+        document.getElementById('morningCheckbox').checked = isMorningDone(fitnessData.find(e => e.date === today));
 
         document.getElementById('progress-run').innerHTML = `<span class="progress-percentage">${Math.round((weekly.run / WEEKLY_GOALS.run) * 100)}%</span> of weekly goal (${weekly.run}/${WEEKLY_GOALS.run} min)`;
         document.getElementById('progress-bike').innerHTML = `<span class="progress-percentage">${Math.round((weekly.bike / WEEKLY_GOALS.bike) * 100)}%</span> of weekly goal (${weekly.bike}/${WEEKLY_GOALS.bike} min)`;
         document.getElementById('progress-strength').innerHTML = `<span class="progress-percentage">${Math.round((weekly.strength / WEEKLY_GOALS.strength) * 100)}%</span> of weekly goal (${weekly.strength}/${WEEKLY_GOALS.strength} min)`;
-        const totalWeeklyReps = weekly.crunches;
-        const totalWeeklyRepsGoal = WEEKLY_GOALS.crunches;
-        document.getElementById('progress-reps').innerHTML = `<span class="progress-percentage">${Math.round((totalWeeklyReps / totalWeeklyRepsGoal) * 100)}%</span> of weekly goal (${totalWeeklyReps.toLocaleString()}/${totalWeeklyRepsGoal.toLocaleString()} reps)`;
+        const morningDays = fitnessData.filter(e => weekDays.includes(e.date) && isMorningDone(e)).length;
+        document.getElementById('progress-reps').innerHTML = `<span class="progress-percentage">${morningDays}/7</span> days this week`;
     }
 
     fetchCloudHistory();
