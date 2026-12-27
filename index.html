@@ -619,6 +619,19 @@
             }
             .form-section, .history-section, .run-tracker-section {
                 width: 100%;
+                min-width: 0;
+                box-sizing: border-box;
+                padding: 16px;
+            }
+            .week-nav-title {
+                min-width: 0;
+            }
+            th, td {
+                padding-left: 6px;
+                padding-right: 6px;
+            }
+            th.row-label-header, td.row-label {
+                min-width: 0;
             }
             .week-nav {
                 flex-direction: column;
@@ -782,6 +795,12 @@
         strength: 300,
         crunches: 35000
     };
+
+    const weekSection = document.getElementById('weekSection');
+    if (localStorage.getItem('weekSectionCollapsed') === '1') weekSection.open = false;
+    weekSection.addEventListener('toggle', () => {
+        localStorage.setItem('weekSectionCollapsed', weekSection.open ? '0' : '1');
+    });
 
     document.getElementById('prevWeekBtn').addEventListener('click', () => {
         viewDate.setDate(viewDate.getDate() - 7);
