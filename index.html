@@ -418,6 +418,12 @@
             cursor: not-allowed;
         }
 
+        .quick-add { display: flex; gap: 6px; margin-top: 10px; }
+        .quick-add input { width: 100%; min-width: 0; padding: 6px 8px; border-radius: 6px; border: 1px solid #444; background: transparent; color: inherit; font: inherit; }
+        .quick-add button, .run-delete-btn { padding: 6px 10px; border-radius: 6px; border: 1px solid var(--accent-run); background: transparent; color: inherit; cursor: pointer; font: inherit; }
+        .quick-add button:hover, .run-delete-btn:hover { background-color: var(--accent-run); }
+        .quick-add button:disabled, .run-delete-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
         .week-nav {
             display: flex;
             align-items: center;
@@ -692,14 +698,26 @@
         <div class="stat-card run">
             <div class="stat-label">Running</div>
             <div class="stat-value" id="stat-run">...</div>
+            <div class="quick-add" data-quick="run">
+                <input type="number" min="0" step="0.01" placeholder="km" aria-label="Run distance (km)" data-quick-distance="run"><input type="number" min="0" step="1" placeholder="min" aria-label="Running minutes" data-quick-minutes="run">
+                <button type="button" data-quick-add="run">Add</button>
+            </div>
         </div>
         <div class="stat-card bike">
             <div class="stat-label">Cycling</div>
             <div class="stat-value" id="stat-bike">...</div>
+            <div class="quick-add" data-quick="bike">
+                <input type="number" min="0" step="1" placeholder="min" aria-label="Cycling minutes" data-quick-minutes="bike">
+                <button type="button" data-quick-add="bike">Add</button>
+            </div>
         </div>
         <div class="stat-card strength">
             <div class="stat-label">Strength</div>
             <div class="stat-value" id="stat-strength">...</div>
+            <div class="quick-add" data-quick="strength">
+                <input type="number" min="0" step="1" placeholder="min" aria-label="Strength minutes" data-quick-minutes="strength">
+                <button type="button" data-quick-add="strength">Add</button>
+            </div>
         </div>
         <div class="stat-card misc">
             <div class="stat-label">Maintenance</div>
@@ -767,10 +785,11 @@
                         <th style="text-align: left;">Date</th>
                         <th style="text-align: left;">Distance (km)</th>
                         <th style="text-align: left;">Time (Minutes)</th>
+                        <th style="text-align: left;"></th>
                     </tr>
                 </thead>
                 <tbody id="runTrackerBody">
-                    <tr><td colspan="3" style="text-align:center;">Connecting to Run Tracker log data...</td></tr>
+                    <tr><td colspan="4" style="text-align:center;">Connecting to Run Tracker log data...</td></tr>
                 </tbody>
             </table>
         </div>
@@ -1197,7 +1216,7 @@
         renderRunTrackerSummaryCards();
 
         if (!runTrackerData.length) {
-            body.innerHTML = '<tr><td colspan="3" style="text-align:center;">No run tracker history found.</td></tr>';
+            body.innerHTML = '<tr><td colspan="4" style="text-align:center;">No run tracker history found.</td></tr>';
             pageInfo.innerText = 'Page 1 of 1';
             prevBtn.disabled = true;
             nextBtn.disabled = true;
@@ -1221,12 +1240,50 @@
                 <td style="text-align: left;" class="${displayDate !== '-' ? 'has-value' : ''}">${displayDate}</td>
                 <td style="text-align: left;" class="${displayDistance !== '-' ? 'has-value' : ''}">${displayDistance}</td>
                 <td style="text-align: left;" class="${displayTime !== '-' ? 'has-value' : ''}">${displayTime}</td>
+                <td style="text-align: left;"><button type="button" class="run-delete-btn" data-run-delete="${runTrackerData.indexOf(row)}" title="Delete this run">Delete</button></td>
             </tr>`;
         }).join('');
 
         pageInfo.innerText = `Page ${runTrackerPage} of ${totalPages}`;
         prevBtn.disabled = runTrackerPage <= 1;
         nextBtn.disabled = runTrackerPage >= totalPages;
+    }
+
+    document.getElementById('runTrackerBody').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-run-delete]');
+        if (!btn) return;
+        const row = runTrackerData[parseInt(btn.dataset.runDelete, 10)];
+        if (!row) return;
+        if (!confirm(`Delete the run on ${row.date} (${row.distance || '-'} km, ${row.time || '-'} min)?`)) return;
+        deleteRun(row, btn);
+    });
+
+    function deleteRun(row, btn) {
+        btn.disabled = true;
+        const distance = parseRunTrackerNumber(row.distance);
+        const time = parseRunTrackerDurationMinutes(row.time);
+        fetch(RUN_TRACKER_URL, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: 'delete', date: row.date, distance, time })
+        })
+        .then(() => {
+            runTrackerData.splice(runTrackerData.indexOf(row), 1);
+            renderRunTrackerTable();
+            // Keep the week view / Today card in step with the tracker
+            const entry = fitnessData.find(x => x.date === row.date);
+            if (entry && time) {
+                entry.runTime = Math.max(0, (entry.runTime || 0) - time);
+                postFitnessEntry(entry);
+                renderDashboard();
+            }
+        })
+        .catch(error => {
+            console.error('Error deleting run:', error);
+            btn.disabled = false;
+            alert('Failed to delete run. Please try again.');
+        });
     }
 
     function fetchRunTrackerData() {
@@ -1252,7 +1309,7 @@
             runTrackerData = [];
             runTrackerPage = 1;
             renderRunTrackerSummaryState('Failed to load run history summaries.', true);
-            document.getElementById('runTrackerBody').innerHTML = '<tr><td colspan="3" style="text-align:center; color:#d6403f;">Failed to download Run Tracker data from cloud.</td></tr>';
+            document.getElementById('runTrackerBody').innerHTML = '<tr><td colspan="4" style="text-align:center; color:#d6403f;">Failed to download Run Tracker data from cloud.</td></tr>';
             document.getElementById('runTrackerPageInfo').innerText = 'Page 1 of 1';
             document.getElementById('runTrackerPrevBtn').disabled = true;
             document.getElementById('runTrackerNextBtn').disabled = true;
@@ -1317,6 +1374,66 @@
             currentEditCell = null;
         });
     }
+
+    function postFitnessEntry(entry) {
+        return fetch(CLOUD_URL, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(entry)
+        });
+    }
+
+    document.querySelectorAll('[data-quick-add]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const kind = btn.dataset.quickAdd;
+            const minutesInput = document.querySelector(`[data-quick-minutes="${kind}"]`);
+            const distanceInput = document.querySelector(`[data-quick-distance="${kind}"]`);
+            const minutes = parseFloat(minutesInput.value);
+            const distance = distanceInput ? parseFloat(distanceInput.value) : null;
+
+            if (!Number.isFinite(minutes) || minutes <= 0 || (distanceInput && (!Number.isFinite(distance) || distance < 0))) {
+                alert(distanceInput ? 'Enter a valid distance (km) and minutes.' : 'Enter a valid number of minutes.');
+                return;
+            }
+
+            const today = new Date().toISOString().split('T')[0];
+            const field = kind + 'Time';
+            let entry = fitnessData.find(x => x.date === today);
+            if (!entry) {
+                entry = { date: today, runTime: 0, bikeTime: 0, strengthTime: 0, crunches: 0, pullups: 0, deficit: 0 };
+                fitnessData.push(entry);
+            }
+            entry[field] = (entry[field] || 0) + minutes;
+
+            btn.disabled = true;
+            const requests = [postFitnessEntry(entry)];
+            if (kind === 'run') {
+                requests.push(fetch(RUN_TRACKER_URL, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ date: today, distance, time: minutes })
+                }));
+            }
+            Promise.all(requests)
+            .then(() => {
+                minutesInput.value = '';
+                if (distanceInput) {
+                    distanceInput.value = '';
+                    fetchRunTrackerData();
+                }
+                renderDashboard();
+            })
+            .catch(error => {
+                console.error('Error saving quick add:', error);
+                entry[field] -= minutes;
+                renderDashboard();
+                alert('Failed to save. Please try again.');
+            })
+            .finally(() => { btn.disabled = false; });
+        });
+    });
 
     // Local copy keyed by the user's local date, so ticks survive reloads and reset each new day.
     function localDateKey() {
